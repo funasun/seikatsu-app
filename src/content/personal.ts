@@ -18,6 +18,8 @@ export const STATUS_LABEL: Record<Profile['status'], string> = {
 export interface Question {
   id: keyof Profile
   question: string
+  /** なぜ聞くかの1行説明 */
+  why?: string
   options: { label: string; emoji: string; value: Profile[keyof Profile] }[]
 }
 
@@ -25,6 +27,7 @@ export const QUESTIONS: Question[] = [
   {
     id: 'status',
     question: '今のあなたに一番近いのは？',
+    why: '立場によって、かかる税金と手続きが変わります。',
     options: [
       { label: '高校生', emoji: '🎒', value: 'hs' },
       { label: '大学生・専門学生', emoji: '🎓', value: 'student' },
@@ -35,6 +38,7 @@ export const QUESTIONS: Question[] = [
   {
     id: 'hasIncome',
     question: 'バイトや仕事の収入はある？',
+    why: '収入のあるなしで、税金がかかるかどうかが決まります。',
     options: [
       { label: 'ある', emoji: '💰', value: true },
       { label: 'ない', emoji: '🙅', value: false },
@@ -43,6 +47,7 @@ export const QUESTIONS: Question[] = [
   {
     id: 'livingAlone',
     question: '一人暮らしをしている？',
+    why: '一人暮らしの人だけに関係する手続きがあります。',
     options: [
       { label: 'している', emoji: '🏠', value: true },
       { label: 'していない（実家）', emoji: '👪', value: false },
@@ -51,6 +56,7 @@ export const QUESTIONS: Question[] = [
   {
     id: 'isOver20',
     question: '年齢は？',
+    why: '20歳から国民年金が始まるためです。',
     options: [
       { label: '19歳以下', emoji: '🌱', value: false },
       { label: '20歳以上', emoji: '🌟', value: true },
@@ -59,6 +65,7 @@ export const QUESTIONS: Question[] = [
   {
     id: 'hasVehicle',
     question: '車やバイクを持っている？（原付もふくむ）',
+    why: '持っているだけで毎年かかる税金があるためです。',
     options: [
       { label: '持っている', emoji: '🛵', value: true },
       { label: '持っていない', emoji: '🚶', value: false },
@@ -478,6 +485,22 @@ export function buildPlan(p: Profile): PlanSection[] {
     { id: 'todo', title: 'やること', emoji: '📝', items: todo },
     { id: 'care', title: '気をつけること', emoji: '⚠️', items: care },
   ]
+}
+
+/** 「やること」のチェック済みID */
+const DONE_KEY = 'seikatsu-done'
+
+export function loadDone(): string[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(DONE_KEY) ?? '[]')
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []
+  } catch {
+    return []
+  }
+}
+
+export function saveDone(ids: string[]) {
+  localStorage.setItem(DONE_KEY, JSON.stringify(ids))
 }
 
 const PROFILE_KEY = 'seikatsu-profile'

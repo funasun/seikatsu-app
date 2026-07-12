@@ -3,54 +3,26 @@ import { Link } from 'react-router-dom'
 import { Card } from '../components/ui'
 import { loadProfile } from '../content/personal'
 import { useLevel } from '../lib/level'
-
-/** 給与所得控除（2026年7月時点の簡易版） */
-function salaryDeduction(income: number): number {
-  if (income <= 1_900_000) return 650_000
-  if (income <= 3_600_000) return income * 0.3 + 80_000
-  if (income <= 6_600_000) return income * 0.2 + 440_000
-  return Math.min(income * 0.1 + 1_100_000, 1_950_000)
-}
-
-/** 所得税（復興税込み）の目安 */
-function calcIncomeTax(income: number, isStudent: boolean): number {
-  const shotoku = Math.max(0, income - salaryDeduction(income))
-  const basic = shotoku <= 1_320_000 ? 950_000 : 580_000
-  const student = isStudent && shotoku <= 850_000 ? 270_000 : 0
-  const taxable = Math.floor(Math.max(0, shotoku - basic - student) / 1000) * 1000
-  if (taxable <= 0) return 0
-  const base =
-    taxable <= 1_949_000
-      ? taxable * 0.05
-      : taxable <= 3_299_000
-        ? taxable * 0.1 - 97_500
-        : taxable * 0.2 - 427_500
-  return Math.floor(base * 1.021)
-}
-
-/** 住民税（翌年）の目安 */
-function calcJuminzei(income: number, isStudent: boolean): number {
-  const shotoku = Math.max(0, income - salaryDeduction(income))
-  if (shotoku <= 450_000) return 0
-  const student = isStudent && shotoku <= 850_000 ? 260_000 : 0
-  const taxable = Math.max(0, shotoku - 430_000 - student)
-  return Math.floor(taxable * 0.1 + 5_000)
-}
-
-function yen(n: number): string {
-  if (n === 0) return '0円'
-  return `約 ${n.toLocaleString('ja-JP')} 円`
-}
+import { calcIncomeTax, calcJuminzei, loadIncomeMan, saveIncomeMan, yen } from '../lib/tax'
 
 const PRESETS = [50, 100, 130, 160, 200]
 
 export default function TaxSimPage() {
   const profile = loadProfile()
   const { level } = useLevel()
-  const [man, setMan] = useState('')
+  const [man, setMan] = useState(() => {
+    const saved = loadIncomeMan()
+    return saved ? String(saved) : ''
+  })
   const [isStudent, setIsStudent] = useState(
     profile ? profile.status === 'student' || profile.status === 'hs' : true,
   )
+
+  /** 入力をホームの目安表示と共有するために保存する */
+  const updateMan = (v: string) => {
+    setMan(v)
+    saveIncomeMan(Math.max(0, Number(v) || 0))
+  }
 
   const income = Math.max(0, Number(man) || 0) * 10000
   const show = income > 0
@@ -75,7 +47,7 @@ export default function TaxSimPage() {
               type="number"
               inputMode="numeric"
               value={man}
-              onChange={(e) => setMan(e.target.value)}
+              onChange={(e) => updateMan(e.target.value)}
               placeholder="例：103"
               className="w-full rounded-xl border border-stone-300 px-4 py-3 text-base focus:border-brand-500 focus:outline-none"
             />
@@ -87,7 +59,7 @@ export default function TaxSimPage() {
             <button
               key={p}
               type="button"
-              onClick={() => setMan(String(p))}
+              onClick={() => updateMan(String(p))}
               className={`rounded-full border px-3 py-1.5 text-xs font-bold ${
                 Number(man) === p
                   ? 'border-brand-500 bg-brand-50 text-brand-700'

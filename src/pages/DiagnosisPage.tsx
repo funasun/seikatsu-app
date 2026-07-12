@@ -36,6 +36,7 @@ export default function DiagnosisPage() {
         質問 {step + 1} / {QUESTIONS.length}
       </p>
       <h1 className="mt-1 text-xl font-bold leading-snug">{q.question}</h1>
+      {q.why && <p className="mt-2 text-xs leading-relaxed text-stone-500">{q.why}</p>}
 
       <div className="mt-6 space-y-3">
         {q.options.map((opt) => (
